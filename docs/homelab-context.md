@@ -1,6 +1,6 @@
-# db-pi Homelab Architecture & Operations Record
+# home — Homelab Architecture & Operations Record
 
-This document captures the host topology, network/auth boundaries, invariants, and roadmap for `db-pi` that are not visible from the rsynced code alone.
+This document captures the host topology, network/auth boundaries, invariants, and baseline for the `home` repository (`db-pi` data host + companion dashboard/agent host) that are not visible from the rsynced code alone.
 
 ## 1. Hardware, OS, and Host Roles
 

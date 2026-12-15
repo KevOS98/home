@@ -1,6 +1,6 @@
-# db-pi
+# home
 
-> Self-hosted Raspberry Pi personal data hub (`coach-mcp` SQLite health tracker + `vault-mcp` Obsidian vault + shared OAuth 2.1/Bearer + Tailscale-only WebDAV + companion read-only dashboard BFF).
+> Self-hosted homelab monorepo (`home`): `db-pi` Raspberry Pi personal data host (`coach-mcp` SQLite health tracker + `vault-mcp` Obsidian vault + shared OAuth 2.1/Bearer + Tailscale-only WebDAV) plus companion `apps/coach-dash/` read-only dashboard BFF.
 
 Fetch only the specific raw URLs needed for your task. Private host telemetry and `Homelab/handoff.md` live outside this repo in Obsidian.
 
@@ -11,6 +11,7 @@ Fetch only the specific raw URLs needed for your task. Private host telemetry an
 - [docs/homelab-context.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/homelab-context.md): Host topology, auth planes, SQLite v4 schema contract, and roadmap.
 - [docs/deployment.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/deployment.md): `.env` setup, `deploy.sh` usage, dashboard deploy, public repo squash, and git runbook.
 - [docs/coach-skill.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/coach-skill.md): Active LLM health coach skill instructions paired with `hlog mcp`.
+- [ROADMAP.md](https://raw.githubusercontent.com/KevOS98/home/main/ROADMAP.md): Current rollout snapshot and planned next steps (auto-pull timers, PR workflow, expansion).
 
 ## Infrastructure, Config & CI
 

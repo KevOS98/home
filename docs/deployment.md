@@ -61,7 +61,7 @@ printf 'PI_HOST=youruser@db-pi.local\nREMOTE_DIR=/srv/selfhost\n' > .deploy.env
    ```
 2. **Update `llms.txt`:** Replace `<owner>/<repo>` with your GitHub `<user>/<repo>`:
    ```bash
-   sed -i '' 's|<owner>/<repo>|your-github-user/db-pi|g' llms.txt
+   sed -i '' 's|<owner>/<repo>|your-github-user/home|g' llms.txt
    ```
 3. **Use a GitHub noreply email** so personal email addresses are not baked into commits:
    ```bash
@@ -73,7 +73,7 @@ printf 'PI_HOST=youruser@db-pi.local\nREMOTE_DIR=/srv/selfhost\n' > .deploy.env
    git checkout --orphan clean-main
    git add -A
    git status
-   git commit -m "chore: initial public release of db-pi"
+   git commit -m "chore: initial public release of home"
    git branch -M clean-main main
    git remote add origin git@github.com:<owner>/<repo>.git
    git push -u origin main

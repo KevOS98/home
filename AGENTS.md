@@ -1,4 +1,4 @@
-# db-pi Local Repo Rules
+# home Local Repo Rules
 - Never assume access to `.env`, `.deploy.env`, `/srv/selfhost/data/`, or SSH to `db-pi.local` (all host connections must include `.local`).
 - Never commit personal domains, usernames, emails, vault names, `.env`, or `.deploy.env` to git. Keep private host telemetry and `Homelab/handoff.md` in Obsidian.
 - Every FastMCP tool MUST return a `dict` (never a bare `list`).
@@ -6,7 +6,7 @@
 - If splitting `services/<svc>/server.py` into multiple `.py` files, update that service's `Dockerfile` from `COPY server.py .` to `COPY *.py .` (both `coach-mcp` and `vault-mcp` already use `COPY *.py .`).
 - Put unit/concurrency tests in `tests/` (excluded from Pi deploy) and run them against temporary `/tmp/*.db` files via `.venv/bin/pytest`.
 - Keep `llms.txt` updated whenever tracked files are added, moved, or removed.
-- Persistent context: see `docs/homelab-context.md` (architecture, invariants, roadmap; Gemini connector is `hlog mcp`), `docs/deployment.md` (env setup, deploy, and git runbook), and `docs/coach-skill.md` (active Gemini Coach skill; keep updated in lockstep whenever `coach-mcp` tools or behavior change).
+- Persistent context: see `ROADMAP.md` (rollout snapshot & next steps), `docs/homelab-context.md` (architecture, invariants, roadmap; Gemini connector is `hlog mcp`), `docs/deployment.md` (env setup, deploy, and git runbook), and `docs/coach-skill.md` (active Gemini Coach skill; keep updated in lockstep whenever `coach-mcp` tools or behavior change).
 
 # user request
 - Please mention git commands for committing properly after turns in a runbook thanks!

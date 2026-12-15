@@ -1,6 +1,6 @@
-# db-pi
+# home
 
-Self-hosted personal data hub for a Raspberry Pi (`db-pi`): FastMCP servers with shared OAuth 2.1 + Bearer auth over Cloudflare Tunnel, Tailscale-only WebDAV Obsidian vault sync, SQLite health coaching (`hlog mcp`), nightly off-box backups, and a companion read-only dashboard BFF (`apps/coach-dash/`).
+Self-hosted homelab repository (`home`): runs the boring `db-pi` Raspberry Pi data host (FastMCP servers with shared OAuth 2.1 + Bearer auth over Cloudflare Tunnel, Tailscale-only WebDAV Obsidian vault sync, SQLite health coaching `hlog mcp`, and nightly off-box backups) alongside companion apps (`apps/coach-dash/`) on a separate dashboard/agent host.
 
 > **For LLMs & web assistants:** Start with [`llms.txt`](llms.txt) for a compact `raw.githubusercontent.com` index of every file in this repository so you only fetch what your task needs.
 
@@ -21,6 +21,7 @@ Self-hosted personal data hub for a Raspberry Pi (`db-pi`): FastMCP servers with
 | `apps/coach-dash/` | Companion read-only dashboard BFF (`server.mjs`) and SVG UI (`public/index.html`) | No |
 | `tests/` | Unit & concurrency tests (`pytest` against `/tmp/*.db`) | No |
 | `docs/` | Architecture (`homelab-context.md`), setup/git runbook (`deployment.md`), coach skill (`coach-skill.md`) | No |
+| `ROADMAP.md` | Current rollout snapshot and planned next steps (auto-pull timers, PR workflow, expansion) | No |
 | `.env.example` | Parameterized template for `/srv/selfhost/.env` on `db-pi` | No |
 | `deploy.sh` | Syntax check + `rsync` + remote rebuild/restart + `/health` verify | Local runner |
 | `llms.txt` | Anti-bloat file index for LLMs | No |
