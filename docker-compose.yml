@@ -1,0 +1,114 @@
+services:
+  webdav:
+    image: rclone/rclone:latest
+    container_name: webdav
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    command:
+      - serve
+      - webdav
+      - /data/vault
+      - --addr
+      - 0.0.0.0:8080
+      - --user
+      - ${WEBDAV_USER}
+      - --pass
+      - ${WEBDAV_PASS}
+      - --dir-cache-time
+      - 1s
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ${SELFHOST_DIR:-/srv/selfhost}/data/vault:/data/vault
+    tmpfs:
+      - /tmp
+    mem_limit: 128m
+
+  coach-mcp:
+    build: ./services/coach-mcp
+    container_name: coach-mcp
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      TZ: ${TZ:-UTC}
+      PYTHONPATH: /app:/app/shared
+      COACH_DB_PATH: /data/coach/coach.db
+      PUBLIC_BASE_URL: ${COACH_PUBLIC_BASE_URL:?Set COACH_PUBLIC_BASE_URL in .env}
+      OAUTH_DB_PATH: /oauth/coach.db
+      OAUTH_ADMIN_PASSWORD: ${OAUTH_ADMIN_PASSWORD}
+      MCP_BEARER_TOKEN: ${COACH_MCP_TOKEN}
+      COACH_DASH_TOKEN: ${COACH_DASH_TOKEN:-}
+    volumes:
+      - ${SELFHOST_DIR:-/srv/selfhost}/data/coach:/data/coach
+      - ${SELFHOST_DIR:-/srv/selfhost}/shared:/app/shared:ro
+      - ${SELFHOST_DIR:-/srv/selfhost}/data/oauth:/oauth
+    networks:
+      - mcp-net
+    tmpfs:
+      - /tmp
+    mem_limit: 256m
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); assert r.status == 200 and r.read() == b'ok'",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  vault-mcp:
+    build: ./services/vault-mcp
+    container_name: vault-mcp
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      TZ: ${TZ:-UTC}
+      PYTHONPATH: /app:/app/shared
+      VAULT_ROOT: /data/vault
+      PUBLIC_BASE_URL: ${VAULT_PUBLIC_BASE_URL:?Set VAULT_PUBLIC_BASE_URL in .env}
+      OAUTH_DB_PATH: /oauth/vault.db
+      OAUTH_ADMIN_PASSWORD: ${OAUTH_ADMIN_PASSWORD}
+      MCP_BEARER_TOKEN: ${VAULT_MCP_TOKEN}
+    volumes:
+      - ${SELFHOST_DIR:-/srv/selfhost}/data/vault/${VAULT_SUBDIR:?Set VAULT_SUBDIR in .env}:/data/vault
+      - ${SELFHOST_DIR:-/srv/selfhost}/shared:/app/shared:ro
+      - ${SELFHOST_DIR:-/srv/selfhost}/data/oauth:/oauth
+    networks:
+      - mcp-net
+    tmpfs:
+      - /tmp
+    mem_limit: 256m
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); assert r.status == 200 and r.read() == b'ok'",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    networks:
+      - mcp-net
+    depends_on:
+      - coach-mcp
+      - vault-mcp
+    mem_limit: 128m
+
+networks:
+  mcp-net:
+    driver: bridge

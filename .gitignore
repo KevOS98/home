@@ -1,0 +1,18 @@
+# Hard secret / data boundaries
+.env
+.env.*
+!.env.example
+.deploy.env
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Local tooling & Python noise
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+*.bak
+.DS_Store

@@ -1,0 +1,53 @@
+# db-pi
+
+> Self-hosted Raspberry Pi personal data hub (`coach-mcp` SQLite health tracker + `vault-mcp` Obsidian vault + shared OAuth 2.1/Bearer + Tailscale-only WebDAV + companion read-only dashboard BFF).
+
+Fetch only the specific raw URLs needed for your task. Private host telemetry and `Homelab/handoff.md` live outside this repo in Obsidian.
+
+## Docs & Orientation
+
+- [README.md](https://raw.githubusercontent.com/KevOS98/home/main/README.md): Project overview, architecture split, directory table, and extension guide.
+- [AGENTS.md](https://raw.githubusercontent.com/KevOS98/home/main/AGENTS.md): Repository rules, MCP invariants, and session workflow footing.
+- [docs/homelab-context.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/homelab-context.md): Host topology, auth planes, SQLite v4 schema contract, and roadmap.
+- [docs/deployment.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/deployment.md): `.env` setup, `deploy.sh` usage, dashboard deploy, public repo squash, and git runbook.
+- [docs/coach-skill.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/coach-skill.md): Active LLM health coach skill instructions paired with `hlog mcp`.
+
+## Infrastructure, Config & CI
+
+- [docker-compose.yml](https://raw.githubusercontent.com/KevOS98/home/main/docker-compose.yml): Parameterized Compose stack (`webdav`, `coach-mcp`, `vault-mcp`, `cloudflared`).
+- [.env.example](https://raw.githubusercontent.com/KevOS98/home/main/.env.example): Documented environment variable template for `/srv/selfhost/.env`.
+- [deploy.sh](https://raw.githubusercontent.com/KevOS98/home/main/deploy.sh): Local syntax-check, `rsync`, container rebuild/restart, and `/health` verification script.
+- [.github/workflows/ci.yml](https://raw.githubusercontent.com/KevOS98/home/main/.github/workflows/ci.yml): GitHub Actions CI (`pytest`, `py_compile`, Compose YAML check, `bash -n`, `node --check`).
+
+## Shared Auth
+
+- [shared/mcp_oauth.py](https://raw.githubusercontent.com/KevOS98/home/main/shared/mcp_oauth.py): Shared SQLite-backed OAuth 2.1 + PKCE + static Bearer provider with `/login` rate limiting.
+
+## Services (`db-pi`)
+
+- [services/coach-mcp/server.py](https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/server.py): `hlog mcp` FastMCP server (11 async tools + read-only `GET /api/snapshot`).
+- [services/coach-mcp/db.py](https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/db.py): SQLite WAL v4 schema, migrations, timezone cutoff, and rolling 7d weight/macro helpers.
+- [services/coach-mcp/Dockerfile](https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/Dockerfile): Python 3.12 container image definition for `coach-mcp`.
+- [services/coach-mcp/requirements.txt](https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/requirements.txt): Pinned Python dependencies for `coach-mcp`.
+- [services/vault-mcp/server.py](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/server.py): Plain-file Obsidian vault FastMCP server (7 dict-returning tools).
+- [services/vault-mcp/Dockerfile](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/Dockerfile): Python 3.12 container image definition for `vault-mcp`.
+- [services/vault-mcp/requirements.txt](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/requirements.txt): Pinned Python dependencies for `vault-mcp`.
+
+## Companion Apps (Non-`db-pi`)
+
+- [apps/coach-dash/server.mjs](https://raw.githubusercontent.com/KevOS98/home/main/apps/coach-dash/server.mjs): Zero-dependency Node.js BFF with 60s TTL cache and `/coach` subpath routing.
+- [apps/coach-dash/public/index.html](https://raw.githubusercontent.com/KevOS98/home/main/apps/coach-dash/public/index.html): Single-file HTML/CSS/SVG health dashboard frontend.
+- [apps/coach-dash/env.example](https://raw.githubusercontent.com/KevOS98/home/main/apps/coach-dash/env.example): Environment template for `~/.config/coach-dash/env`.
+- [apps/coach-dash/coach-dash.service.example](https://raw.githubusercontent.com/KevOS98/home/main/apps/coach-dash/coach-dash.service.example): `systemd --user` unit template for `coach-dash.service`.
+
+## Operations Scripts (`db-pi`)
+
+- [scripts/backup.sh](https://raw.githubusercontent.com/KevOS98/home/main/scripts/backup.sh): Nightly online SQLite + vault tar.gz backup to rclone with `ntfy.sh` and Healthchecks alerts.
+- [scripts/export-context.sh](https://raw.githubusercontent.com/KevOS98/home/main/scripts/export-context.sh): Exports non-secret live host topology, schema, and code snapshot via rclone.
+
+## Tests
+
+- [tests/conftest.py](https://raw.githubusercontent.com/KevOS98/home/main/tests/conftest.py): Pytest fixtures creating isolated temporary `/tmp/*.db` instances.
+- [tests/test_coach_db.py](https://raw.githubusercontent.com/KevOS98/home/main/tests/test_coach_db.py): Unit and concurrency tests for `coach-mcp` SQLite layer and migrations.
+- [tests/test_coach_server.py](https://raw.githubusercontent.com/KevOS98/home/main/tests/test_coach_server.py): Async tool, deduplication, soft-delete/restore, and `/api/snapshot` endpoint tests.
+- [tests/test_mcp_oauth.py](https://raw.githubusercontent.com/KevOS98/home/main/tests/test_mcp_oauth.py): OAuth 2.1 PKCE, DCR cap, `/login` rate-limit, and client-pruning tests.

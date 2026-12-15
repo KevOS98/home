@@ -1,0 +1,16 @@
+[Unit]
+Description=Coach Health Dashboard BFF
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/dev/coach-dash
+EnvironmentFile=%h/.config/coach-dash/env
+# Replace /usr/bin/node with $(command -v node) on your dashboard host if using nvm/nodesource
+ExecStart=/usr/bin/node %h/dev/coach-dash/server.mjs
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
