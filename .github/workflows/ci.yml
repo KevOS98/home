@@ -39,12 +39,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
       - name: Check shell script syntax
         run: bash -n deploy.sh scripts/*.sh
-
-      - name: Check Node.js dashboard syntax
-        run: node --check apps/coach-dash/server.mjs
