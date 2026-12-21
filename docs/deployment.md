@@ -37,9 +37,11 @@ EOF'
 
 *(Replace `https://coach.example.com`, `https://vault.example.com`, and `MyVault` with your real domain and Obsidian vault directory under `/srv/selfhost/data/vault/`, then verify `docker compose --env-file /srv/selfhost/.env config --quiet` if running compose on `db-pi`.)*
 
-## 2. Deploying to `db-pi.local`
+## 2. Deploying to `db-pi.local` (Temporary Workstation Runner)
 
-`deploy.sh` reads `PI_HOST` and `REMOTE_DIR` from the caller's environment first, then from an optional gitignored `.deploy.env` at repo root, and otherwise defaults to `${USER}@db-pi.local` and `/srv/selfhost`.
+`deploy.sh` runs from a **workstation with SSH access to `db-pi.local`** (not from `gug`, which has no SSH access to `db-pi`) and is slated to be retired once `db-pi`'s pull timer is live.
+
+It reads `PI_HOST` and `REMOTE_DIR` from the caller's environment first, then from an optional gitignored `.deploy.env` at repo root, and otherwise defaults to `${USER}@db-pi.local` and `/srv/selfhost`.
 
 ```bash
 # Optional persistent local override (gitignored):
@@ -52,26 +54,21 @@ printf 'PI_HOST=youruser@db-pi.local\nREMOTE_DIR=/srv/selfhost\n' > .deploy.env
 
 `deploy.sh` runs `py_compile` + `bash -n`, rsyncs only `docker-compose.yml`, `services/`, `shared/`, and `scripts/`, rebuilds and restarts `coach-mcp` and `vault-mcp`, verifies `GET /health` returns `ok`, and runs `scripts/export-context.sh` (which stages in `/dev/shm` `tmpfs` and uploads to `${EXPORT_RCLONE_DEST}`).
 
-## 3. Deploying `apps/coach-dash/` (Companion Host `gug`)
+## 3. Companion Apps on `gug` (Polyrepo Convention)
 
-`apps/coach-dash/` stays off `db-pi` and runs on the companion host `gug` over Tailscale:
+Companion UIs and standalone projects (starting with `coach-dash`) live in their own repositories outside `home` so agent sessions stay scoped and privacy boundaries stay clean:
 
-1. Copy `apps/coach-dash/` to `~/dev/coach-dash/` on `gug`.
-2. Create `~/.config/coach-dash/env` from `apps/coach-dash/env.example` with `COACH_UPSTREAM_URL=https://coach.<your-domain>/api/snapshot`, your read-only `COACH_DASH_TOKEN`, and optional `UPSTREAM_TIMEOUT_MS` (default `10000`).
-3. Install `apps/coach-dash/coach-dash.service.example` as `~/.config/systemd/user/coach-dash.service`, then enable and start it:
-   ```bash
-   systemctl --user daemon-reload
-   systemctl --user enable --now coach-dash.service
-   tailscale serve --bg --https=443 --set-path=/coach http://127.0.0.1:3001
-   ```
-4. Remember `server.mjs` caches `public/index.html` in memory at startup — run `systemctl --user restart coach-dash.service` after updating `server.mjs`, `public/index.html`, or `~/.config/coach-dash/env`.
+- **Source repo:** `~/dev/<app>/` (edit, test, and commit here; private on GitHub when personal/app-specific).
+- **Live runtime:** `~/.local/share/<app>/` (updated only by that repo's `deploy.sh` or pull timer; never edited directly).
+- **Secrets & config:** `~/.config/<app>/env` (outside git, `chmod 600`).
+- **`db-pi` API access:** Authenticate with dedicated read-only or scoped tokens (e.g., `coach-dash` reads `GET /api/snapshot` using `COACH_DASH_TOKEN` rather than `MCP_BEARER_TOKEN`).
 
 ## 4. Repository Hygiene, Branch Protection & Forking
 
 ### Live GitHub Protections & Agent Identity
 
 - **Branch protection Ruleset on `main` (live):** Requires pull requests before merging, blocks force pushes, and requires `.github/workflows/ci.yml` status checks (`python-and-compose`, `scripts-and-apps`).
-- **Scoped agent credentials on `gug` (live):** Uses a Fine-Grained PAT scoped to `KevOS98/home` with **Contents: Read & write** and **Pull requests: Read & write** only (no admin/bypass) so agents open PRs and a human reviews/merges from desktop or mobile.
+- **Scoped agent credentials on `gug` (live):** Uses a Fine-Grained PAT scoped to `KevOS98/home` with **Contents: Read & write** and **Pull requests: Read & write** only (no admin/bypass or `Workflows` scope — `.github/workflows/*.yml` edits require a human commit via GitHub web UI or workstation) so agents open PRs and a human reviews/merges from desktop or mobile.
 - **Deploy boundary:** Merging a PR on GitHub does **not** auto-deploy to `db-pi` yet — pull locally and run `./deploy.sh` (see `ROADMAP.md` for planned pull timers).
 
 ### Hygiene Checks (Linux & macOS)
@@ -118,7 +115,6 @@ python3 -m venv .venv
    python3 -c "import yaml; yaml.safe_load(open('docker-compose.yml'))"
    .venv/bin/pytest -q
    bash -n deploy.sh scripts/*.sh
-   node --check apps/coach-dash/server.mjs
    ```
 2. Commit and push on a feature branch (`main` is branch-protected):
    ```bash

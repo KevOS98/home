@@ -1,6 +1,6 @@
 # home
 
-> Self-hosted homelab monorepo (`home`): `db-pi` Raspberry Pi personal data host (`coach-mcp` SQLite health tracker + `vault-mcp` Obsidian vault + shared OAuth 2.1/Bearer + Tailscale-only WebDAV) plus companion `apps/coach-dash/` read-only dashboard BFF on `gug`.
+> Self-hosted homelab infrastructure repository (`home`): `db-pi` Raspberry Pi personal data host (`coach-mcp` SQLite health tracker + `vault-mcp` Obsidian vault + shared OAuth 2.1/Bearer + Tailscale-only WebDAV). Companion apps on `gug` (like `coach-dash`) live in standalone private repos.
 
 Fetch only the specific raw URLs needed for your task. Private host telemetry, secrets, and personal notes live outside this repo in Obsidian.
 
@@ -9,7 +9,7 @@ Fetch only the specific raw URLs needed for your task. Private host telemetry, s
 - [README.md](https://raw.githubusercontent.com/KevOS98/home/main/README.md): Project overview, architecture split, directory table, and extension guide.
 - [AGENTS.md](https://raw.githubusercontent.com/KevOS98/home/main/AGENTS.md): Repository rules, MCP invariants, and session workflow footing.
 - [docs/homelab-context.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/homelab-context.md): Host topology, auth planes, invariants, live baseline, and SQLite v4 schema contract.
-- [docs/deployment.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/deployment.md): `.env` setup, `deploy.sh` usage, dashboard deploy, repo hygiene/branch protection, `.venv` bootstrap, and CI/git runbook.
+- [docs/deployment.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/deployment.md): `.env` setup, `deploy.sh` usage, polyrepo companion app convention, repo hygiene/branch protection, `.venv` bootstrap, and CI/git runbook.
 - [docs/coach-skill.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/coach-skill.md): Active LLM health coach skill instructions paired with `hlog mcp`.
 - [ROADMAP.md](https://raw.githubusercontent.com/KevOS98/home/main/ROADMAP.md): Single source of truth for rollout status and planned next steps (auto-pull timers, expansion).
 
@@ -18,8 +18,8 @@ Fetch only the specific raw URLs needed for your task. Private host telemetry, s
 - [docker-compose.yml](https://raw.githubusercontent.com/KevOS98/home/main/docker-compose.yml): Parameterized Compose stack (`webdav`, `coach-mcp`, `vault-mcp`, `cloudflared`).
 - [.env.example](https://raw.githubusercontent.com/KevOS98/home/main/.env.example): Documented environment variable template for `/srv/selfhost/.env`.
 - [.gitignore](https://raw.githubusercontent.com/KevOS98/home/main/.gitignore): Git exclusions for secrets (`.env`, `.deploy.env`), SQLite DBs, `data/`, and local tooling.
-- [deploy.sh](https://raw.githubusercontent.com/KevOS98/home/main/deploy.sh): Local syntax-check, `rsync`, container rebuild/restart, and `/health` verification script.
-- [.github/workflows/ci.yml](https://raw.githubusercontent.com/KevOS98/home/main/.github/workflows/ci.yml): GitHub Actions CI (`pytest`, `py_compile`, Compose YAML check, `bash -n`, `node --check`).
+- [deploy.sh](https://raw.githubusercontent.com/KevOS98/home/main/deploy.sh): Temporary workstation syntax-check, `rsync`, container rebuild/restart, and `/health` verification script.
+- [.github/workflows/ci.yml](https://raw.githubusercontent.com/KevOS98/home/main/.github/workflows/ci.yml): GitHub Actions CI (`pytest`, `py_compile`, Compose YAML check, `bash -n`).
 
 ## Shared Auth
 
@@ -34,13 +34,6 @@ Fetch only the specific raw URLs needed for your task. Private host telemetry, s
 - [services/vault-mcp/server.py](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/server.py): Plain-file Obsidian vault FastMCP server (7 dict-returning tools).
 - [services/vault-mcp/Dockerfile](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/Dockerfile): Python 3.12 container image definition for `vault-mcp`.
 - [services/vault-mcp/requirements.txt](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/requirements.txt): Pinned Python dependencies for `vault-mcp`.
-
-## Companion Apps (Non-`db-pi`)
-
-- [apps/coach-dash/server.mjs](https://raw.githubusercontent.com/KevOS98/home/main/apps/coach-dash/server.mjs): Zero-dependency Node.js BFF with 60s TTL cache and `/coach` subpath routing.
-- [apps/coach-dash/public/index.html](https://raw.githubusercontent.com/KevOS98/home/main/apps/coach-dash/public/index.html): Single-file HTML/CSS/SVG health dashboard frontend.
-- [apps/coach-dash/env.example](https://raw.githubusercontent.com/KevOS98/home/main/apps/coach-dash/env.example): Environment template for `~/.config/coach-dash/env`.
-- [apps/coach-dash/coach-dash.service.example](https://raw.githubusercontent.com/KevOS98/home/main/apps/coach-dash/coach-dash.service.example): `systemd --user` unit template for `coach-dash.service`.
 
 ## Operations Scripts (`db-pi`)
 
