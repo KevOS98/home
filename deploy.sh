@@ -87,4 +87,4 @@ done
 "${REMOTE_DIR}/scripts/export-context.sh"
 EOF
 
-echo "==> Deploy verified and Drive snapshot refreshed."
+echo "==> Deploy verified and context snapshot refreshed."

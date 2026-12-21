@@ -1,14 +1,14 @@
 # home — Homelab Architecture & Operations Record
 
-This document captures the host topology, network/auth boundaries, invariants, and baseline for the `home` repository (`db-pi` data host + companion dashboard/agent host) that are not visible from the rsynced code alone.
+This document captures the host topology, network/auth boundaries, invariants, and live baseline for the `home` repository (`db-pi` data host + `gug` companion dashboard/agent host) that are not visible from the rsynced code alone. For rollout status and next steps, see [`ROADMAP.md`](../ROADMAP.md).
 
 ## 1. Hardware, OS, and Host Roles
 
-- **Data Host (`db-pi`):** Raspberry Pi 4 Model B (4 GB RAM, 64-bit Raspberry Pi OS Lite aarch64, PUID/PGID `1000` by default), booting from microSDXC. Keep `db-pi` boring and dedicated to data hosting (no coding agents on `db-pi`).
-- **Companion Agent / Dashboard Host:** Separate host (e.g., an 8 GB Raspberry Pi / mini PC or workstation) running private Tailscale-served UIs (`apps/coach-dash/`) and optional coding agents that talk to `vault-mcp` remotely over HTTPS.
+- **Data Host (`db-pi`):** Raspberry Pi 4 Model B (4 GB RAM, 64-bit Raspberry Pi OS Lite aarch64, PUID/PGID `1000` by default), booting from microSDXC. Keep `db-pi` boring and dedicated to data hosting (no coding agents or agent SSH access on `db-pi`).
+- **Companion Agent / Dashboard Host (`gug`):** Raspberry Pi 4 Model B (8 GB RAM, 64-bit Debian 13 trixie aarch64), 24/7 bare-metal agent runtime and homelab orchestration host. Runs private Tailscale-served UIs (`apps/coach-dash/` on `127.0.0.1:3001` behind `/coach`) and coding agents that talk to `vault-mcp` and GitHub over HTTPS (strictly isolated from `db-pi` — no SSH or direct DB access). Planned orchestration scope includes smart-home integrations (LG webOS TV, home lighting, TTS), proactive vault maintenance, companion web UIs, and other backends.
 - **Primary Clients:** macOS/Linux workstation and mobile clients (iOS/Android).
-- **Host Baseline & Security:** Public-key SSH (`<user>@db-pi.local` via `PI_HOST` / `.deploy.env` — all host connections must include `.local`), Tailscale SSH (`tailscale up --ssh`), MagicDNS + HTTPS certs, `unattended-upgrades` enabled, `ufw` default deny incoming (allow `22/tcp` only).
-- **microSD Wear Discipline:** zram RAM swap (no `/var/swap`), `/etc/systemd/journald.conf.d/ram.conf` (`Storage=volatile`, `RuntimeMaxUse=64M`), `/etc/docker/daemon.json` (`"log-driver": "journald"`), and container `tmpfs: [/tmp]`. Host `/tmp` is `tmpfs` (RAM-backed), so nightly `backup.sh` staging incurs zero microSD wear (monitor total vault size against that `/tmp` ceiling until SSD migration). Avoid chatty disk loggers.
+- **Host Baseline & Security (`db-pi`):** Public-key SSH (`<user>@db-pi.local` via `PI_HOST` / `.deploy.env` — all host connections must include `.local`), Tailscale SSH (`tailscale up --ssh`), MagicDNS + HTTPS certs, `unattended-upgrades` enabled, `ufw` default deny incoming (allow `22/tcp` IPv4 and IPv6 from anywhere; agent host never runs on or connects via SSH to `db-pi`).
+- **microSD Wear Discipline (`db-pi`):** zram RAM swap (no `/var/swap`), `/etc/systemd/journald.conf.d/ram.conf` (`Storage=volatile`, `RuntimeMaxUse=64M`), `/etc/docker/daemon.json` (`"log-driver": "journald"`), and container `tmpfs: [/tmp]`. Both host `/tmp` (`backup.sh` staging) and `/dev/shm` (`export-context.sh` staging) are `tmpfs` (~1.9 GiB RAM-backed each on the 4 GB Pi), so backup and snapshot staging incur zero microSD wear (monitor total vault + DB size against the ~1.9 GiB `/tmp` ceiling until SSD migration). Avoid chatty disk loggers.
 - **Expected Quirk:** `docker stats` showing `0B / 0B` is harmless/expected when memory cgroups are disabled on Raspberry Pi OS.
 
 ## 2. Remote Directory Layout (`${SELFHOST_DIR}`, default `/srv/selfhost/`, owned `${PUID}:${PGID}`)
@@ -26,7 +26,7 @@ This document captures the host topology, network/auth boundaries, invariants, a
 │   └── vault-mcp/              # Dockerfile, requirements.txt, *.py
 ├── scripts/                    # Synced
 │   ├── backup.sh               # Nightly 03:00 off-box backup to BACKUP_RCLONE_REMOTE
-│   └── export-context.sh       # Exports non-secret live snapshot to EXPORT_RCLONE_DEST
+│   └── export-context.sh       # Exports non-secret live snapshot to EXPORT_RCLONE_DEST (run by deploy.sh or on demand; not on cron)
 ├── docker-compose.yml          # Synced
 └── .env                        # chmod 600 — NEVER synced, exported, or backed up to docs
 ```
@@ -35,7 +35,7 @@ This document captures the host topology, network/auth boundaries, invariants, a
 
 All app containers run as `${PUID}:${PGID}`, mount `tmpfs: [/tmp]`, and use `restart: unless-stopped`:
 
-- **Private Sync Plane (Tailscale-only):** Obsidian on desktop/mobile (`sync-engine`, Asymmetric Storage OFF) syncs over Tailscale Serve HTTPS (`:443`) to `webdav` (`rclone/rclone:latest` on `127.0.0.1:8080`, `--dir-cache-time 1s` so external disk edits appear immediately) backed by `${SELFHOST_DIR}/data/vault/${VAULT_SUBDIR}/`. **Never expose WebDAV publicly.**
+- **Private Sync Plane (Tailscale-only):** Obsidian on desktop/mobile (`sync-engine`, Asymmetric Storage OFF) syncs over tailnet-only Tailscale Serve HTTPS (`:443`) proxying to `webdav` (`rclone/rclone:latest` on `127.0.0.1:8080`, `--dir-cache-time 1s` so external disk edits appear immediately). `webdav` mounts the parent directory `${SELFHOST_DIR}/data/vault:/data/vault` because Obsidian `sync-engine` targets `baseDirectory: "${VAULT_SUBDIR}/"` (preventing double-nesting), whereas `vault-mcp` mounts `${SELFHOST_DIR}/data/vault/${VAULT_SUBDIR}:/data/vault` directly. **Never expose WebDAV publicly.**
 - **Public MCP Plane (Cloudflare Tunnel):** `cloudflared` dials out on isolated Docker bridge `mcp-net` (zero open router or `ufw` ports) to non-root FastMCP containers on internal port `8000`.
 
 | Public Hostname (`.env`) | Internal Target | Auth Layer |
@@ -44,7 +44,8 @@ All app containers run as `${PUID}:${PGID}`, mount `tmpfs: [/tmp]`, and use `res
 | `${VAULT_PUBLIC_BASE_URL}` (`https://vault.<your-domain>`) | `http://vault-mcp:8000` | In-container OAuth 2.1 + static Bearer (`MCP_BEARER_TOKEN`); Cloudflare Access OFF |
 
 - Every MCP server exposes unauthenticated `GET /health` (`ok`) and authenticated `/mcp` (RFC 9728 discovery, DCR `/register`, PKCE S256, passphrase-gated `/login`, plus static Bearer fallback for curl/local agents).
-- `coach-mcp` also exposes read-only `GET /api/snapshot` gated by a dedicated non-MCP `COACH_DASH_TOKEN` (returns `503` when unset, `Cache-Control: no-store`) to feed a private Tailscale-served dashboard BFF on the companion host (`/coach`), keeping full read/write `MCP_BEARER_TOKEN` off the dashboard host.
+- `shared/mcp_oauth.py` enforces per-IP `/login` exponential backoff (`LoginRateLimiter`), a global sliding-window DCR rate limit (`SlidingWindowRateLimiter`, 10 req/hour — not a hard total client-count cap), and 90-day client pruning. **Both rate limiters are in-memory only and reset on container restart.**
+- `coach-mcp` also exposes read-only `GET /api/snapshot` gated by a dedicated non-MCP `COACH_DASH_TOKEN` (returns `503` when unset, `Cache-Control: no-store`) to feed a private Tailscale-served dashboard BFF on `gug` (`/coach`), keeping full read/write `MCP_BEARER_TOKEN` off the dashboard host.
 
 ## 4. Hard Invariants & Gotchas
 
@@ -54,14 +55,18 @@ All app containers run as `${PUID}:${PGID}`, mount `tmpfs: [/tmp]`, and use `res
 4. **Multi-file Python splits:** `scripts/export-context.sh` uses `*.py` globs, and both `services/coach-mcp/Dockerfile` and `services/vault-mcp/Dockerfile` use `COPY *.py .`, so splitting a service into additional `.py` modules is picked up automatically.
 5. **Secret hygiene:** Never commit, log, or export `.env`, `.deploy.env`, `data/oauth/`, Obsidian vault notes, personal domains/emails, or raw personal rows from `coach.db`.
 6. **rclone `drive.file` scope trap:** If using Google Drive with `drive.file` scope, `rclone` can only see folders it created (e.g., `remote:pi-backups/`). Always target a file path under that folder via `rclone copyto` (never pre-existing Drive folders).
+7. **Env fallbacks & `TZ` default:** `COACH_DB_PATH` falls back to `DB_PATH`, then `/data/coach/coach.db` (if `/data/coach` exists) or `/data/coach.db`. `OAUTH_DB_PATH` defaults to `/oauth/oauth.db`. `TZ` defaults to `America/Los_Angeles` across `docker-compose.yml`, `services/coach-mcp/db.py`, and `scripts/export-context.sh`.
+8. **Error dict conventions:** `coach-mcp` returns `{"status": "error", ...}` while `vault-mcp` returns `{"error": ...}` (without `"status"`) — both strictly obey the dict-only tool return invariant.
+9. **Sidecar tags & healthchecks:** `webdav` (`rclone/rclone:latest`) and `cloudflared` (`cloudflare/cloudflared:latest`) use unpinned `:latest` tags with no Compose `healthcheck`, and `cloudflared`'s `depends_on` does not require `condition: service_healthy`.
 
 ## 5. Backups & Local-to-Pi Workflow
 
-- **Nightly Backups (`0 3 * * *` via user crontab):** `scripts/backup.sh` runs `PRAGMA optimize;` on `coach.db`, takes an online SQLite snapshot via `sqlite3 ... ".backup ..."` into RAM-backed `/tmp` (`tmpfs`), runs `PRAGMA integrity_check`, archives `coach.db`, `data/vault/`, `docker-compose.yml`, `services/`, `shared/`, and `scripts/` into a `.tar.gz`, uploads via `rclone copy` to `${BACKUP_RCLONE_REMOTE:-remote:pi-backups}/`, enforces `BACKUP_RETENTION_DAYS` (default `30d`), deletes temp files, alerts via `ntfy.sh` (`NTFY_TOPIC`) + optional Healthchecks.io `/fail` on failure, and pings optional `HEALTHCHECKS_PING_URL` (dead-man's switch in `.env`) on success. GCP OAuth app stays in **Production** status so refresh tokens do not expire after 7 days.
+- **Nightly Backups (`0 3 * * *` via user crontab):** `scripts/backup.sh` runs `PRAGMA optimize;` on `coach.db`, takes an online SQLite snapshot via `sqlite3 ... ".backup ..."` into RAM-backed `/tmp` (~1.9 GiB `tmpfs`), runs `PRAGMA integrity_check`, archives `coach.db`, `data/vault/`, `docker-compose.yml`, `services/`, `shared/`, and `scripts/` into a `.tar.gz`, uploads via `rclone copy` to `${BACKUP_RCLONE_REMOTE:-remote:pi-backups}/`, enforces `BACKUP_RETENTION_DAYS` (default `30d`), deletes temp files, alerts via `ntfy.sh` (`NTFY_TOPIC`) + optional Healthchecks.io `/fail` on failure, and pings optional `HEALTHCHECKS_PING_URL` (dead-man's switch in `.env`) on success. GCP OAuth app stays in **Production** status so refresh tokens do not expire after 7 days.
+- **Context Snapshots (on deploy / on demand, not on cron):** `scripts/export-context.sh` stages a non-secret live snapshot in RAM-backed `/dev/shm` (~1.9 GiB `tmpfs`) and uploads via `rclone copyto` to `${EXPORT_RCLONE_DEST:-remote:pi-backups/db-pi-live-snapshot.md}`.
 - **SQLite Restore Procedure (WAL Replay Hazard):** Never restore `coach.db` over a live WAL database. Stop `coach-mcp` first (`docker compose stop coach-mcp`), remove any existing `coach.db-wal` and `coach.db-shm` alongside `coach.db` (otherwise SQLite replays stale WAL frames onto the restored file), copy the backup into `/srv/selfhost/data/coach/coach.db` owned `1000:1000`, verify `sqlite3 /srv/selfhost/data/coach/coach.db "PRAGMA integrity_check;"` returns `ok`, then start `coach-mcp` (`docker compose start coach-mcp`).
 - **Local Dev & Deploy:**
   - Coding agents run sandboxed against the local git checkout with no SSH keys, `.env`, or live DB access.
-  - Put unit/concurrency tests in `tests/`, documentation in `docs/`, and companion non-Pi host apps in `apps/` (all stay local and are never synced to `db-pi`). Test SQLite logic against temporary `/tmp/*.db` files via `.venv/bin/pytest`.
+  - Put unit/concurrency tests in `tests/`, documentation in `docs/`, and companion non-Pi host apps in `apps/` (all stay off `db-pi`). Test SQLite logic against temporary `/tmp/*.db` files via `.venv/bin/pytest`.
   - Human runs `./deploy.sh --dry-run` then `./deploy.sh` from a terminal outside the sandbox. `deploy.sh` reads `PI_HOST` / `REMOTE_DIR` from env or gitignored `.deploy.env` (defaulting to `${USER}@db-pi.local` and `/srv/selfhost`), runs `py_compile` + `bash -n`, rsyncs only `docker-compose.yml`, `services/`, `shared/`, and `scripts/`, rebuilds and restarts `coach-mcp`/`vault-mcp`, verifies `/health`, and runs `${REMOTE_DIR}/scripts/export-context.sh` to refresh `${EXPORT_RCLONE_DEST}`.
 
 ## 6. `coach-mcp` Database Contract (`coach.db`)
@@ -77,13 +82,9 @@ Fresh SQLite database (WAL, `synchronous=NORMAL`, `busy_timeout=5000`, `PRAGMA u
 
 **11 exposed tools (connected in Gemini as `hlog mcp`):** `log_food`, `log_metrics`, `log_sleep`, `log_workout`, `log_symptom`, `delete_entry` (soft-delete), `restore_entry` (list/restore soft-deleted rows), `get_daily_summary`, `get_history`, `get_goals` (supports `as_of_date`), `set_goal`.
 
-## 7. Current Baseline & Active Roadmap
+## 7. Live Baseline Summary
 
-- **Live baseline:**
-  - `db-pi` runs WebDAV (Tailscale-only), `coach-mcp` (v4 `STRICT` SQLite schema, 11 async `hlog mcp` tools, read-only `GET /api/snapshot` gated by `COACH_DASH_TOKEN`, per-entry `rolling_7d_avg_weight_lbs`), `vault-mcp` (7 dict-returning tools), `cloudflared`, shared OAuth 2.1 + static Bearer (`shared/mcp_oauth.py` with login rate limiting, DCR cap, and 90-day client pruning), nightly `backup.sh` with Healthchecks.io + `ntfy.sh` alerting, and `export-context.sh`.
-  - Companion host runs `apps/coach-dash/` (zero-dep Node BFF + single-file HTML/SVG UI) as `systemd --user` `coach-dash.service` on `127.0.0.1:3001` behind Tailscale Serve at `/coach`.
-- **Single-SOT public repo & workflow:**
-  - Personal domains, usernames, and vault paths are parameterized via `.env` (`.env.example`) and optional `.deploy.env`.
-  - Root `llms.txt` provides a `raw.githubusercontent.com` file index with 1-line summaries so web LLMs fetch only needed files; private live host telemetry and `Homelab/handoff.md` stay in Obsidian.
-  - GitHub Actions CI (`.github/workflows/ci.yml`) validates Python syntax, `docker-compose.yml` YAML, `pytest`, shell syntax, and `node --check`.
-  - **Next:** Protect `main` on GitHub, grant companion agent host a scoped branch/PR-only bot PAT for PR review from mobile/desktop, and optionally add a read-only deploy-key pull timer on `db-pi` with `ntfy.sh` alerts.
+- **`db-pi` (data host):** Runs WebDAV (Tailscale-only), `coach-mcp` (v4 `STRICT` SQLite schema, 11 async `hlog mcp` tools, read-only `GET /api/snapshot` gated by `COACH_DASH_TOKEN`, per-entry `rolling_7d_avg_weight_lbs`), `vault-mcp` (7 dict-returning tools), `cloudflared`, shared OAuth 2.1 + static Bearer (`shared/mcp_oauth.py` with in-memory per-IP `/login` backoff, global sliding-window DCR rate limiting at 10 req/hour, and 90-day client pruning), nightly `backup.sh` (`0 3 * * *` cron) with Healthchecks.io + `ntfy.sh` alerting, and on-deploy/on-demand `export-context.sh`.
+- **`gug` (companion host):** Runs `apps/coach-dash/` (zero-dep Node BFF + single-file HTML/SVG UI) as `systemd --user` `coach-dash.service` on `127.0.0.1:3001` behind Tailscale Serve at `/coach`.
+- **Single-SOT public repo:** Personal domains, usernames, and vault paths are parameterized via `.env` (`.env.example`) and optional `.deploy.env`. Root `llms.txt` provides a `raw.githubusercontent.com` file index with 1-line summaries so web LLMs fetch only needed files; private live host telemetry, secrets, and personal notes stay outside this repo (e.g., in Obsidian). GitHub Actions CI (`.github/workflows/ci.yml`) validates Python syntax, `docker-compose.yml` YAML, `pytest`, shell syntax, and `node --check`.
+- **Rollout status & next steps:** Tracked exclusively in [`ROADMAP.md`](../ROADMAP.md).
