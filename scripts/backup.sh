@@ -31,7 +31,7 @@ BACKUP_RCLONE_REMOTE="${BACKUP_RCLONE_REMOTE:-remote:pi-backups}"
 BACKUP_DEST="${BACKUP_RCLONE_REMOTE%/}/"
 
 STAMP="$(date +%Y%m%d-%H%M%S)"
-# /tmp on db-pi is confirmed tmpfs (~1.85 GiB RAM-backed), avoiding microSD wear.
+# /tmp on db-pi is confirmed tmpfs (~1.9 GiB RAM-backed), avoiding microSD wear.
 STAGE="/tmp/selfhost-backup-${STAMP}"
 ARCHIVE="/tmp/selfhost-${STAMP}.tar.gz"
 
@@ -44,7 +44,7 @@ notify_fail() {
   local exit_code=$?
   local line_no=$1
   echo "backup.sh failed (exit ${exit_code}) at line ${line_no}" >&2
-  if [[ -n "${NTFY_TOPIC:-}" && "${NTFY_TOPIC}" != "YOUR_TOPIC_HERE" ]]; then
+  if [[ -n "${NTFY_TOPIC:-}" ]]; then
     curl -fsS -m 10 --retry 2 \
       -H "Title: db-pi backup FAILED" \
       -H "Priority: high" \
@@ -54,7 +54,7 @@ notify_fail() {
   else
     echo "Warning: NTFY_TOPIC is not configured in ${ENV_FILE}; skipping alert." >&2
   fi
-  if [[ -n "${HEALTHCHECKS_PING_URL:-}" && "${HEALTHCHECKS_PING_URL}" != "YOUR_HEALTHCHECKS_URL_HERE" ]]; then
+  if [[ -n "${HEALTHCHECKS_PING_URL:-}" ]]; then
     curl -fsS -m 10 --retry 2 \
       --data-raw "backup.sh exited with code ${exit_code} at line ${line_no}" \
       "${HEALTHCHECKS_PING_URL%/}/fail" >/dev/null || true
@@ -83,7 +83,7 @@ tar -czf "$ARCHIVE" \
 rclone copy "$ARCHIVE" "$BACKUP_DEST"
 rclone delete "$BACKUP_DEST" --include "selfhost-*.tar.gz" --min-age "${RETENTION_DAYS}d"
 
-if [[ -n "${HEALTHCHECKS_PING_URL:-}" && "${HEALTHCHECKS_PING_URL}" != "YOUR_HEALTHCHECKS_URL_HERE" ]]; then
+if [[ -n "${HEALTHCHECKS_PING_URL:-}" ]]; then
   curl -fsS -m 10 --retry 3 "${HEALTHCHECKS_PING_URL}" >/dev/null \
     || echo "Warning: Healthchecks.io success ping failed." >&2
 fi

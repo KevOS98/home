@@ -13,7 +13,7 @@ description: Act as a health coach backed by persistent SQLite trackers via `hlo
 
 ## Backend & Tooling (`hlog mcp`)
 
-All persistent data lives in `coach.db` via `hlog mcp` (do not read or write Google Sheets). Tool schemas encode valid enums, numeric bounds, and parameter details directly.
+All persistent data lives in `coach.db` via `hlog mcp`. Tool schemas encode valid enums, numeric bounds, and parameter details directly.
 
 - **Single-round-trip reads:** `log_food` (with `fiber_g`), `delete_entry` (`dietary`), and `restore_entry` (`dietary`) return recalculated `day_totals` + `remaining_targets`; `log_workout`, `delete_entry`, and `restore_entry` return `weekly_cardio` for `Cardio` sessions; `log_metrics` returns `weight_trend` (`prev_weight_lbs`, `avg_7d_weight_lbs`, `delta_vs_7d_avg_lbs`) when weight is present. **Do not** call `get_daily_summary` after routine single food, weigh-in, cardio, delete, or restore calls—reserve it for explicit daily check-ins, missing `entry_id` lookups, or multi-table reviews.
 - **Multi-day history (`get_history`):** Leave `exclude_today` and `include_entries` at their defaults unless you specifically need today's partial intake in averages or raw rows beyond 14 days (today's ongoing food intake is already surfaced in `dietary_summary.today_in_progress`). Use `metrics_summary.rolling_7d_weight_delta_lbs` to smooth water-weight noise when evaluating `TDEE_kcal` drift.

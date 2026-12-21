@@ -21,7 +21,7 @@ if [[ -z "${TZ:-}" ]]; then
 fi
 
 REMOTE_DEST="${EXPORT_RCLONE_DEST:-remote:pi-backups/db-pi-live-snapshot.md}"
-SNAPSHOT_TZ="${TZ:-UTC}"
+SNAPSHOT_TZ="${TZ:-America/Los_Angeles}"
 TMP_FILE="$(mktemp /dev/shm/db-pi-live-snapshot.XXXXXX.md)"
 trap 'rm -f "$TMP_FILE"' EXIT
 
