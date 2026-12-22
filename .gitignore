@@ -13,5 +13,6 @@ __pycache__/
 *.pyo
 .pytest_cache/
 .venv/
+_site/
 *.bak
 .DS_Store
