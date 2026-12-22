@@ -25,19 +25,14 @@ Self-hosted homelab infrastructure repository (`home`): runs the boring `db-pi` 
 | `AGENTS.md` | Repository rules, MCP invariants, and session workflow footing | No |
 | `.github/workflows/ci.yml` | GitHub Actions CI (`py_compile`, Compose YAML check, `pytest`, `bash -n`) | No |
 | `.env.example` | Parameterized template for `/srv/selfhost/.env` on `db-pi` | No |
-| `.gitignore` | Git exclusions for secrets (`.env`, `.deploy.env`), DBs, `data/`, and local tooling | No |
-| `deploy.sh` | Temporary workstation push runner (`py_compile`, `bash -n`, `rsync`, rebuild/restart, `/health`) | Workstation only |
+| `.gitignore` | Git exclusions for secrets (`.env`), DBs, `data/`, and local tooling | No |
 | `llms.txt` | Anti-bloat file index for LLMs | No |
 
 ## Quickstart
 
 1. Copy `.env.example` to `/srv/selfhost/.env` (`chmod 600`) on `db-pi.local` and fill in your domain, `VAULT_SUBDIR`, Cloudflare tunnel token, and auth secrets.
 2. See [docs/deployment.md](docs/deployment.md) for full `db-pi`, polyrepo companion app conventions, CI/branch-protection, and git/PR workflow instructions.
-3. Bootstrap the pull-based auto-deploy timer on `db-pi.local` (recommended — see [docs/deployment.md](docs/deployment.md)), or run the legacy workstation push script while migrating:
-   ```bash
-   ./deploy.sh --dry-run
-   ./deploy.sh
-   ```
+3. Bootstrap the pull-based auto-deploy timer on `db-pi.local` (see [docs/deployment.md](docs/deployment.md)).
 
 ## Local Testing & CI
 
@@ -51,7 +46,7 @@ python3 -m venv .venv
 find services shared -name '*.py' -exec python3 -m py_compile {} +
 python3 -c "import yaml; yaml.safe_load(open('docker-compose.yml'))"
 .venv/bin/pytest -q
-bash -n deploy.sh scripts/*.sh
+bash -n scripts/*.sh
 ```
 
 ## Extending the Repo

@@ -9,7 +9,7 @@ Fetch only the specific raw URLs needed for your task. Private host telemetry, s
 - [README.md](https://raw.githubusercontent.com/KevOS98/home/main/README.md): Project overview, architecture split, directory table, and extension guide.
 - [AGENTS.md](https://raw.githubusercontent.com/KevOS98/home/main/AGENTS.md): Repository rules, MCP invariants, and session workflow footing.
 - [docs/homelab-context.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/homelab-context.md): Host topology, auth planes, invariants, live baseline, and SQLite v4 schema contract.
-- [docs/deployment.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/deployment.md): `.env` setup, `deploy.sh` usage, polyrepo companion app convention, repo hygiene/branch protection, `.venv` bootstrap, and CI/git runbook.
+- [docs/deployment.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/deployment.md): `.env` setup, `db-pi` pull auto-deploy timer, polyrepo companion app convention, repo hygiene/branch protection, `.venv` bootstrap, and CI/git runbook.
 - [docs/coach-skill.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/coach-skill.md): Active LLM health coach skill instructions paired with `hlog mcp`.
 - [ROADMAP.md](https://raw.githubusercontent.com/KevOS98/home/main/ROADMAP.md): Single source of truth for rollout status and planned next steps (auto-pull timers, expansion).
 
@@ -17,8 +17,7 @@ Fetch only the specific raw URLs needed for your task. Private host telemetry, s
 
 - [docker-compose.yml](https://raw.githubusercontent.com/KevOS98/home/main/docker-compose.yml): Parameterized Compose stack (`webdav`, `coach-mcp`, `vault-mcp`, `cloudflared`).
 - [.env.example](https://raw.githubusercontent.com/KevOS98/home/main/.env.example): Documented environment variable template for `/srv/selfhost/.env`.
-- [.gitignore](https://raw.githubusercontent.com/KevOS98/home/main/.gitignore): Git exclusions for secrets (`.env`, `.deploy.env`), SQLite DBs, `data/`, and local tooling.
-- [deploy.sh](https://raw.githubusercontent.com/KevOS98/home/main/deploy.sh): Temporary workstation syntax-check, `rsync`, container rebuild/restart, and `/health` verification script.
+- [.gitignore](https://raw.githubusercontent.com/KevOS98/home/main/.gitignore): Git exclusions for secrets (`.env`), SQLite DBs, `data/`, and local tooling.
 - [.github/workflows/ci.yml](https://raw.githubusercontent.com/KevOS98/home/main/.github/workflows/ci.yml): GitHub Actions CI (`pytest`, `py_compile`, Compose YAML check, `bash -n`).
 
 ## Shared Auth

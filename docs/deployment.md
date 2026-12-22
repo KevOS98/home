@@ -41,9 +41,7 @@ EOF'
 
 *(Replace `https://coach.example.com`, `https://vault.example.com`, and `MyVault` with your real domain and Obsidian vault directory under `/srv/selfhost/data/vault/`, then verify `docker compose --env-file /srv/selfhost/.env config --quiet` if running compose on `db-pi`.)*
 
-## 2. Deploying to `db-pi.local`
-
-### Pull-Based Auto-Deploy Timer (Recommended)
+## 2. Deploying to `db-pi.local` (Pull-Based Auto-Deploy Timer)
 
 `scripts/auto-deploy.sh` keeps `db-pi` boring and agent-free using read-only HTTPS against public `KevOS98/home` `main` (no deploy key required):
 
@@ -68,25 +66,6 @@ sudo systemctl enable --now selfhost-auto-deploy.timer
 systemctl list-timers selfhost-auto-deploy.timer --no-pager
 ```
 
-*(Once the pull timer is verified live on `db-pi`, open a follow-up PR to retire `deploy.sh` and `.deploy.env` references, plus a human commit updating `bash -n deploy.sh scripts/*.sh` to `bash -n scripts/*.sh` in `.github/workflows/ci.yml` while keeping job ID `scripts-and-apps` intact.)*
-
-### Legacy Workstation Push Runner (`deploy.sh` — Temporary)
-
-`deploy.sh` runs from a **workstation with SSH access to `db-pi.local`** (not from `gug`, which has no SSH access to `db-pi`) and is slated to be retired once `db-pi`'s pull timer is live.
-
-It reads `PI_HOST` and `REMOTE_DIR` from the caller's environment first, then from an optional gitignored `.deploy.env` at repo root, and otherwise defaults to `${USER}@db-pi.local` and `/srv/selfhost`.
-
-```bash
-# Optional persistent local override (gitignored):
-printf 'PI_HOST=youruser@db-pi.local\nREMOTE_DIR=/srv/selfhost\n' > .deploy.env
-
-# Preview and deploy:
-./deploy.sh --dry-run
-./deploy.sh
-```
-
-`deploy.sh` runs `py_compile` + `bash -n`, rsyncs only `docker-compose.yml`, `services/`, `shared/`, and `scripts/`, rebuilds and restarts `coach-mcp` and `vault-mcp`, verifies `GET /health` returns `ok`, and runs `scripts/export-context.sh` (which stages in `/dev/shm` `tmpfs` and uploads to `${EXPORT_RCLONE_DEST}`).
-
 ## 3. Companion Apps on `gug` (Polyrepo Convention)
 
 Companion UIs and standalone projects (starting with `coach-dash`) live in their own repositories outside `home` so agent sessions stay scoped and privacy boundaries stay clean:
@@ -102,7 +81,7 @@ Companion UIs and standalone projects (starting with `coach-dash`) live in their
 
 - **Branch protection Ruleset on `main` (live):** Requires pull requests before merging, blocks force pushes, and requires `.github/workflows/ci.yml` status checks (`python-and-compose`, `scripts-and-apps`).
 - **Scoped agent credentials on `gug` (live):** Uses a Fine-Grained PAT scoped to `KevOS98/home` with **Contents: Read & write** and **Pull requests: Read & write** only (no admin/bypass or `Workflows` scope — `.github/workflows/*.yml` edits require a human commit via GitHub web UI or workstation) so agents open PRs and a human reviews/merges from desktop or mobile.
-- **Deploy boundary:** Once `selfhost-auto-deploy.timer` is enabled on `db-pi`, merging a PR to `KevOS98/home:main` auto-deploys within ~5 minutes (no SSH push required). Until then, pull locally and run `./deploy.sh` (see `ROADMAP.md`).
+- **Deploy boundary:** Merging a PR to `KevOS98/home:main` auto-deploys to `db-pi` within ~5 minutes via `selfhost-auto-deploy.timer` (no SSH push required).
 
 ### Hygiene Checks (Linux & macOS)
 
@@ -147,7 +126,7 @@ python3 -m venv .venv
    find services shared -name '*.py' -exec python3 -m py_compile {} +
    python3 -c "import yaml; yaml.safe_load(open('docker-compose.yml'))"
    .venv/bin/pytest -q
-   bash -n deploy.sh scripts/*.sh
+   bash -n scripts/*.sh
    ```
 2. Commit and push on a feature branch (`main` is branch-protected):
    ```bash
