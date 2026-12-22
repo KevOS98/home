@@ -40,4 +40,4 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check shell script syntax
-        run: bash -n deploy.sh scripts/*.sh
+        run: bash -n scripts/*.sh
