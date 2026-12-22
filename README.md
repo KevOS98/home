@@ -17,7 +17,8 @@ Self-hosted homelab infrastructure repository (`home`): runs the boring `db-pi` 
 | `services/coach-mcp/` | Health-coaching FastMCP server (`hlog mcp`), SQLite WAL v4 schema, `/api/snapshot` | Yes |
 | `services/vault-mcp/` | Plain-file Obsidian vault FastMCP server | Yes |
 | `shared/mcp_oauth.py` | Shared OAuth 2.1 + PKCE + static Bearer auth provider | Yes |
-| `scripts/` | `backup.sh` (nightly online SQLite + vault tar.gz) and `export-context.sh` | Yes |
+| `scripts/` | `auto-deploy.sh` (pull-based deploy), `backup.sh` (nightly backup), and `export-context.sh` | Yes |
+| `systemd/` | Example `systemd` service/timer units for `db-pi` pull-based auto-deploy | No |
 | `tests/` | Unit & concurrency tests (`pytest` against `/tmp/*.db`) | No |
 | `docs/` | Architecture (`homelab-context.md`), setup/git runbook (`deployment.md`), coach skill (`coach-skill.md`) | No |
 | `ROADMAP.md` | Single source of truth for rollout status and planned next steps | No |
@@ -32,7 +33,7 @@ Self-hosted homelab infrastructure repository (`home`): runs the boring `db-pi` 
 
 1. Copy `.env.example` to `/srv/selfhost/.env` (`chmod 600`) on `db-pi.local` and fill in your domain, `VAULT_SUBDIR`, Cloudflare tunnel token, and auth secrets.
 2. See [docs/deployment.md](docs/deployment.md) for full `db-pi`, polyrepo companion app conventions, CI/branch-protection, and git/PR workflow instructions.
-3. Preview and deploy from a workstation with SSH access to `db-pi.local` (not `gug`; slated to be replaced by a pull timer on `db-pi`):
+3. Bootstrap the pull-based auto-deploy timer on `db-pi.local` (recommended — see [docs/deployment.md](docs/deployment.md)), or run the legacy workstation push script while migrating:
    ```bash
    ./deploy.sh --dry-run
    ./deploy.sh

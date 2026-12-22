@@ -18,8 +18,12 @@ All backup/export overrides are optional; defaults match the standard `db-pi` la
 | `BACKUP_RETENTION_DAYS` | `30` | Days to retain `selfhost-*.tar.gz` archives |
 | `BACKUP_RCLONE_REMOTE` | `remote:pi-backups` | rclone destination directory for nightly backups |
 | `EXPORT_RCLONE_DEST` | `remote:pi-backups/db-pi-live-snapshot.md` | rclone file path for `scripts/export-context.sh` |
-| `NTFY_TOPIC` | *(blank — disabled)* | `ntfy.sh` topic for failure alerts |
+| `NTFY_TOPIC` | *(blank — disabled)* | `ntfy.sh` topic for backup and auto-deploy alerts |
 | `HEALTHCHECKS_PING_URL` | *(blank — disabled)* | Healthchecks.io ping URL (dead-man's switch + `/fail`) |
+| `AUTO_DEPLOY_REPO_DIR` | `/srv/selfhost-repo` | Read-only git checkout polled by `scripts/auto-deploy.sh` |
+| `AUTO_DEPLOY_BRANCH` | `main` | Branch tracked by `scripts/auto-deploy.sh` |
+| `AUTO_DEPLOY_REMOTE` | `origin` | Git remote polled by `scripts/auto-deploy.sh` |
+| `AUTO_DEPLOY_STATE_FILE` | `/srv/selfhost/.auto-deploy-sha` | Last deployed commit SHA (kept outside `AUTO_DEPLOY_REPO_DIR`) |
 
 ### Upgrading an Existing `db-pi` `.env`
 
@@ -37,7 +41,36 @@ EOF'
 
 *(Replace `https://coach.example.com`, `https://vault.example.com`, and `MyVault` with your real domain and Obsidian vault directory under `/srv/selfhost/data/vault/`, then verify `docker compose --env-file /srv/selfhost/.env config --quiet` if running compose on `db-pi`.)*
 
-## 2. Deploying to `db-pi.local` (Temporary Workstation Runner)
+## 2. Deploying to `db-pi.local`
+
+### Pull-Based Auto-Deploy Timer (Recommended)
+
+`scripts/auto-deploy.sh` keeps `db-pi` boring and agent-free using read-only HTTPS against public `KevOS98/home` `main` (no deploy key required):
+
+- Polls via `git ls-remote` every 5 minutes (`systemd/selfhost-auto-deploy.timer.example`, `Persistent=false`). When remote `HEAD`, local `HEAD`, and `/srv/selfhost/.auto-deploy-sha` match, it exits immediately with **zero microSD writes** and zero restarts (no `.git/FETCH_HEAD` write).
+- Uses `/tmp` (`tmpfs`) for lock, failed-SHA deduplication, consecutive fetch-failure counter (alerts once on the 3rd failure), and `PYTHONPYCACHEPREFIX`.
+- Fast-forwards only on a clean `main` checkout, validates changed Python/Bash/Compose files before syncing, and rsyncs/rebuilds only when `docker-compose.yml`, `services/`, `shared/`, or `scripts/` changed. Always restarts both `coach-mcp` and `vault-mcp` when `shared/` changes (bind-mounted `:ro`).
+- Verifies `GET /health` returns `ok` on `coach-mcp` and `vault-mcp`, updates `/srv/selfhost/.auto-deploy-sha`, runs `scripts/export-context.sh`, and sends `ntfy.sh` alerts via `NTFY_TOPIC` on deploy or failure.
+
+**One-time bootstrap on `db-pi.local`:**
+
+```bash
+sudo install -d -o "$(id -u)" -g "$(id -g)" /srv/selfhost-repo
+git clone --branch main --single-branch https://github.com/KevOS98/home.git /srv/selfhost-repo
+/srv/selfhost-repo/scripts/auto-deploy.sh --dry-run
+/srv/selfhost-repo/scripts/auto-deploy.sh
+sed "s/CHANGE_ME_USER/$(id -un)/g" /srv/selfhost-repo/systemd/selfhost-auto-deploy.service.example \
+  | sudo tee /etc/systemd/system/selfhost-auto-deploy.service >/dev/null
+sudo cp /srv/selfhost-repo/systemd/selfhost-auto-deploy.timer.example \
+  /etc/systemd/system/selfhost-auto-deploy.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now selfhost-auto-deploy.timer
+systemctl list-timers selfhost-auto-deploy.timer --no-pager
+```
+
+*(Once the pull timer is verified live on `db-pi`, open a follow-up PR to retire `deploy.sh` and `.deploy.env` references, plus a human commit updating `bash -n deploy.sh scripts/*.sh` to `bash -n scripts/*.sh` in `.github/workflows/ci.yml` while keeping job ID `scripts-and-apps` intact.)*
+
+### Legacy Workstation Push Runner (`deploy.sh` — Temporary)
 
 `deploy.sh` runs from a **workstation with SSH access to `db-pi.local`** (not from `gug`, which has no SSH access to `db-pi`) and is slated to be retired once `db-pi`'s pull timer is live.
 
@@ -69,7 +102,7 @@ Companion UIs and standalone projects (starting with `coach-dash`) live in their
 
 - **Branch protection Ruleset on `main` (live):** Requires pull requests before merging, blocks force pushes, and requires `.github/workflows/ci.yml` status checks (`python-and-compose`, `scripts-and-apps`).
 - **Scoped agent credentials on `gug` (live):** Uses a Fine-Grained PAT scoped to `KevOS98/home` with **Contents: Read & write** and **Pull requests: Read & write** only (no admin/bypass or `Workflows` scope — `.github/workflows/*.yml` edits require a human commit via GitHub web UI or workstation) so agents open PRs and a human reviews/merges from desktop or mobile.
-- **Deploy boundary:** Merging a PR on GitHub does **not** auto-deploy to `db-pi` yet — pull locally and run `./deploy.sh` (see `ROADMAP.md` for planned pull timers).
+- **Deploy boundary:** Once `selfhost-auto-deploy.timer` is enabled on `db-pi`, merging a PR to `KevOS98/home:main` auto-deploys within ~5 minutes (no SSH push required). Until then, pull locally and run `./deploy.sh` (see `ROADMAP.md`).
 
 ### Hygiene Checks (Linux & macOS)
 

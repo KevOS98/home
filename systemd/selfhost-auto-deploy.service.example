@@ -1,0 +1,15 @@
+[Unit]
+Description=Pull-based auto-deploy for db-pi selfhost stack
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Replace CHANGE_ME_USER with your db-pi non-root user (UID 1000, member of docker group)
+User=CHANGE_ME_USER
+WorkingDirectory=/srv/selfhost
+ExecStart=/srv/selfhost/scripts/auto-deploy.sh
+TimeoutStartSec=10min
+Nice=10
+IOSchedulingClass=idle
