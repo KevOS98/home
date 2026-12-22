@@ -102,8 +102,12 @@ If adapting this repo (`https://github.com/KevOS98/home`, `git@github.com:KevOS9
 ```bash
 python3 -c '
 from pathlib import Path
-p = Path("llms.txt")
-p.write_text(p.read_text().replace("KevOS98/home", "your-github-user/your-repo"))
+for name in ("llms.txt", "README.md"):
+    p = Path(name)
+    text = p.read_text()
+    text = text.replace("KevOS98/home", "your-github-user/your-repo")
+    text = text.replace("kevos98.github.io/home", "your-github-user.github.io/your-repo")
+    p.write_text(text)
 '
 ```
 
@@ -125,6 +129,7 @@ python3 -m venv .venv
    git diff --stat
    find services shared -name '*.py' -exec python3 -m py_compile {} +
    python3 -c "import yaml; yaml.safe_load(open('docker-compose.yml'))"
+   # Full CI-parity checks (pytest also enforces llms.txt index & literal-URL parity)
    .venv/bin/pytest -q
    bash -n scripts/*.sh
    ```

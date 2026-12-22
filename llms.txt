@@ -1,50 +1,53 @@
 # home
 
-> Self-hosted homelab infrastructure repository (`home`): `db-pi` Raspberry Pi personal data host (`coach-mcp` SQLite health tracker + `vault-mcp` Obsidian vault + shared OAuth 2.1/Bearer + Tailscale-only WebDAV). Companion apps on `gug` (like `coach-dash`) live in standalone private repos.
+> Master homelab architecture source of truth and `db-pi` infrastructure repo: `db-pi` data/MCP host (`coach-mcp` SQLite health tracker + `vault-mcp` Obsidian vault + shared OAuth 2.1/Bearer + Tailscale-only WebDAV), `gug` 24/7 bare-metal agent/companion/TV host (with inbound-only Tailscale Grants, `coach-dash`, `voice-bridge`, and living-room `i3`/`kitty` TV console), and `imac-console` (2010 iMac kitchen monitor running Debian netinst + mirrored `i3`).
 
-Fetch only the specific raw URLs needed for your task. Private host telemetry, secrets, and personal notes live outside this repo in Obsidian.
+Index URL: https://kevos98.github.io/home/llms.txt
+
+Fetch only the specific raw URLs needed for your task. URLs below are printed literally so link-stripping web fetchers preserve them verbatim. Private host telemetry, secrets, and personal notes live outside this repo in Obsidian.
 
 ## Docs & Orientation
 
-- [README.md](https://raw.githubusercontent.com/KevOS98/home/main/README.md): Project overview, architecture split, directory table, and extension guide.
-- [AGENTS.md](https://raw.githubusercontent.com/KevOS98/home/main/AGENTS.md): Repository rules, MCP invariants, and session workflow footing.
-- [docs/homelab-context.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/homelab-context.md): Host topology, auth planes, invariants, live baseline, and SQLite v4 schema contract.
-- [docs/deployment.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/deployment.md): `.env` setup, `db-pi` pull auto-deploy timer, polyrepo companion app convention, repo hygiene/branch protection, `.venv` bootstrap, and CI/git runbook.
-- [docs/coach-skill.md](https://raw.githubusercontent.com/KevOS98/home/main/docs/coach-skill.md): Active LLM health coach skill instructions paired with `hlog mcp`.
-- [ROADMAP.md](https://raw.githubusercontent.com/KevOS98/home/main/ROADMAP.md): Single source of truth for rollout status and planned next steps (auto-pull timers, expansion).
+- README.md — https://raw.githubusercontent.com/KevOS98/home/main/README.md — Full homelab overview, current host topology (`db-pi`, `gug`, `imac-console`), isolation boundaries, repo layout, and extension guide.
+- AGENTS.md — https://raw.githubusercontent.com/KevOS98/home/main/AGENTS.md — Repository rules, MCP invariants, and session workflow footing.
+- docs/homelab-context.md — https://raw.githubusercontent.com/KevOS98/home/main/docs/homelab-context.md — Full host topology, Tailscale Grants & auth planes, invariants, live baseline, and SQLite v4 schema contract.
+- docs/deployment.md — https://raw.githubusercontent.com/KevOS98/home/main/docs/deployment.md — `.env` setup, `db-pi` pull auto-deploy timer, polyrepo companion app convention, repo hygiene/branch protection, `.venv` bootstrap, and CI/git runbook.
+- docs/coach-skill.md — https://raw.githubusercontent.com/KevOS98/home/main/docs/coach-skill.md — Active LLM health coach skill instructions paired with `hlog mcp`.
+- ROADMAP.md — https://raw.githubusercontent.com/KevOS98/home/main/ROADMAP.md — Single source of truth for homelab rollout status and planned next steps.
 
 ## Infrastructure, Config & CI
 
-- [docker-compose.yml](https://raw.githubusercontent.com/KevOS98/home/main/docker-compose.yml): Parameterized Compose stack (`webdav`, `coach-mcp`, `vault-mcp`, `cloudflared`).
-- [.env.example](https://raw.githubusercontent.com/KevOS98/home/main/.env.example): Documented environment variable template for `/srv/selfhost/.env`.
-- [.gitignore](https://raw.githubusercontent.com/KevOS98/home/main/.gitignore): Git exclusions for secrets (`.env`), SQLite DBs, `data/`, and local tooling.
-- [.github/workflows/ci.yml](https://raw.githubusercontent.com/KevOS98/home/main/.github/workflows/ci.yml): GitHub Actions CI (`pytest`, `py_compile`, Compose YAML check, `bash -n`).
+- docker-compose.yml — https://raw.githubusercontent.com/KevOS98/home/main/docker-compose.yml — Parameterized Compose stack (`webdav`, `coach-mcp`, `vault-mcp`, `cloudflared`).
+- .env.example — https://raw.githubusercontent.com/KevOS98/home/main/.env.example — Documented environment variable template for `/srv/selfhost/.env`.
+- .gitignore — https://raw.githubusercontent.com/KevOS98/home/main/.gitignore — Git exclusions for secrets (`.env`), SQLite DBs, `data/`, and local tooling.
+- .github/workflows/ci.yml — https://raw.githubusercontent.com/KevOS98/home/main/.github/workflows/ci.yml — GitHub Actions CI (`pytest`, `py_compile`, Compose YAML check, `bash -n`).
 
 ## Shared Auth
 
-- [shared/mcp_oauth.py](https://raw.githubusercontent.com/KevOS98/home/main/shared/mcp_oauth.py): Shared SQLite-backed OAuth 2.1 + PKCE + static Bearer provider with in-memory `/login` and DCR sliding-window rate limiting and 90-day client pruning.
+- shared/mcp_oauth.py — https://raw.githubusercontent.com/KevOS98/home/main/shared/mcp_oauth.py — Shared SQLite-backed OAuth 2.1 + PKCE + static Bearer provider with in-memory `/login` and DCR sliding-window rate limiting and 90-day client pruning.
 
 ## Services (`db-pi`)
 
-- [services/coach-mcp/server.py](https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/server.py): `hlog mcp` FastMCP server (11 async tools + read-only `GET /api/snapshot`).
-- [services/coach-mcp/db.py](https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/db.py): SQLite WAL v4 schema, migrations, timezone cutoff, and rolling 7d weight/macro helpers.
-- [services/coach-mcp/Dockerfile](https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/Dockerfile): Python 3.12 container image definition for `coach-mcp`.
-- [services/coach-mcp/requirements.txt](https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/requirements.txt): Pinned Python dependencies for `coach-mcp`.
-- [services/vault-mcp/server.py](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/server.py): Plain-file Obsidian vault FastMCP server (7 dict-returning tools).
-- [services/vault-mcp/Dockerfile](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/Dockerfile): Python 3.12 container image definition for `vault-mcp`.
-- [services/vault-mcp/requirements.txt](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/requirements.txt): Pinned Python dependencies for `vault-mcp`.
+- services/coach-mcp/server.py — https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/server.py — `hlog mcp` FastMCP server (11 async tools + read-only `GET /api/snapshot`).
+- services/coach-mcp/db.py — https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/db.py — SQLite WAL v4 schema, migrations, timezone cutoff, and rolling 7d weight/macro helpers.
+- services/coach-mcp/Dockerfile — https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/Dockerfile — Python 3.12 container image definition for `coach-mcp`.
+- services/coach-mcp/requirements.txt — https://raw.githubusercontent.com/KevOS98/home/main/services/coach-mcp/requirements.txt — Pinned Python dependencies for `coach-mcp`.
+- services/vault-mcp/server.py — https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/server.py — Plain-file Obsidian vault FastMCP server (7 dict-returning tools).
+- services/vault-mcp/Dockerfile — https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/Dockerfile — Python 3.12 container image definition for `vault-mcp`.
+- services/vault-mcp/requirements.txt — https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/requirements.txt — Pinned Python dependencies for `vault-mcp`.
 
 ## Operations Scripts & Systemd Units (`db-pi`)
 
-- [scripts/auto-deploy.sh](https://raw.githubusercontent.com/KevOS98/home/main/scripts/auto-deploy.sh): Pull-based auto-deploy script using read-only HTTPS `git ls-remote`, selective sync/rebuild, `/health`, context export, and `ntfy.sh` alerts.
-- [scripts/backup.sh](https://raw.githubusercontent.com/KevOS98/home/main/scripts/backup.sh): Nightly online SQLite + vault tar.gz backup to rclone with `ntfy.sh` and Healthchecks alerts.
-- [scripts/export-context.sh](https://raw.githubusercontent.com/KevOS98/home/main/scripts/export-context.sh): Exports non-secret live host topology, schema, and code snapshot via rclone.
-- [systemd/selfhost-auto-deploy.service.example](https://raw.githubusercontent.com/KevOS98/home/main/systemd/selfhost-auto-deploy.service.example): Example `systemd` oneshot service unit running `scripts/auto-deploy.sh` on `db-pi`.
-- [systemd/selfhost-auto-deploy.timer.example](https://raw.githubusercontent.com/KevOS98/home/main/systemd/selfhost-auto-deploy.timer.example): Example 5-minute `systemd` timer unit (`Persistent=false`) polling `KevOS98/home` `main`.
+- scripts/auto-deploy.sh — https://raw.githubusercontent.com/KevOS98/home/main/scripts/auto-deploy.sh — Pull-based auto-deploy script using read-only HTTPS `git ls-remote`, selective sync/rebuild, `/health`, context export, and `ntfy.sh` alerts.
+- scripts/backup.sh — https://raw.githubusercontent.com/KevOS98/home/main/scripts/backup.sh — Nightly online SQLite + vault tar.gz backup to rclone with `ntfy.sh` and Healthchecks alerts.
+- scripts/export-context.sh — https://raw.githubusercontent.com/KevOS98/home/main/scripts/export-context.sh — Exports non-secret live host topology, schema, and code snapshot via rclone.
+- systemd/selfhost-auto-deploy.service.example — https://raw.githubusercontent.com/KevOS98/home/main/systemd/selfhost-auto-deploy.service.example — Example `systemd` oneshot service unit running `scripts/auto-deploy.sh` on `db-pi`.
+- systemd/selfhost-auto-deploy.timer.example — https://raw.githubusercontent.com/KevOS98/home/main/systemd/selfhost-auto-deploy.timer.example — Example 5-minute `systemd` timer unit (`Persistent=false`) polling `KevOS98/home` `main`.
 
 ## Tests
 
-- [tests/conftest.py](https://raw.githubusercontent.com/KevOS98/home/main/tests/conftest.py): Pytest fixtures creating isolated temporary `/tmp/*.db` instances.
-- [tests/test_coach_db.py](https://raw.githubusercontent.com/KevOS98/home/main/tests/test_coach_db.py): Unit and concurrency tests for `coach-mcp` SQLite layer and migrations.
-- [tests/test_coach_server.py](https://raw.githubusercontent.com/KevOS98/home/main/tests/test_coach_server.py): Async tool, deduplication, soft-delete/restore, and `/api/snapshot` endpoint tests.
-- [tests/test_mcp_oauth.py](https://raw.githubusercontent.com/KevOS98/home/main/tests/test_mcp_oauth.py): OAuth 2.1 PKCE, DCR sliding-window rate-limit, `/login` rate-limit, and client-pruning tests.
+- tests/conftest.py — https://raw.githubusercontent.com/KevOS98/home/main/tests/conftest.py — Pytest fixtures creating isolated temporary `/tmp/*.db` instances.
+- tests/test_coach_db.py — https://raw.githubusercontent.com/KevOS98/home/main/tests/test_coach_db.py — Unit and concurrency tests for `coach-mcp` SQLite layer and migrations.
+- tests/test_coach_server.py — https://raw.githubusercontent.com/KevOS98/home/main/tests/test_coach_server.py — Async tool, deduplication, soft-delete/restore, and `/api/snapshot` endpoint tests.
+- tests/test_mcp_oauth.py — https://raw.githubusercontent.com/KevOS98/home/main/tests/test_mcp_oauth.py — OAuth 2.1 PKCE, DCR sliding-window rate-limit, `/login` rate-limit, and client-pruning tests.
+- tests/test_llms_txt.py — https://raw.githubusercontent.com/KevOS98/home/main/tests/test_llms_txt.py — CI parity test enforcing `llms.txt` tracked-file coverage, literal raw URLs, and literal `README.md` index URLs.
