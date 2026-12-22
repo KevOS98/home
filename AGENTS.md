@@ -5,7 +5,7 @@
 - Preserve `build_oauth_config()`, `register_login_route()`, `TransportSecuritySettings(enable_dns_rebinding_protection=False)`, `/health`, and Uvicorn proxy header flags in all MCP servers.
 - If splitting `services/<svc>/server.py` into multiple `.py` files, update that service's `Dockerfile` from `COPY server.py .` to `COPY *.py .` (both `coach-mcp` and `vault-mcp` already use `COPY *.py .`).
 - Put unit/concurrency tests in `tests/` (excluded from Pi deploy) and run them against temporary `/tmp/*.db` files via `.venv/bin/pytest -q` (see `docs/deployment.md` for one-time `.venv` bootstrap).
-- Keep `llms.txt` updated with bare literal raw URLs (not `[label](url)` Markdown links) whenever tracked files are added, moved, or removed — `tests/test_llms_txt.py` enforces index parity and literal URLs in `pytest`/CI.
+- Keep `llms.txt` updated with bare literal same-origin GitHub Pages raw URLs (`https://kevos98.github.io/home/raw/...`, dot-prefixed segments rewritten to `dot_`, not `[label](url)` Markdown links) whenever tracked files are added, moved, or removed — `tests/test_llms_txt.py` enforces index parity, literal URLs, and `tools/build_pages.py` bundle output in `pytest`/CI.
 - Persistent context: see `ROADMAP.md` (single source of truth for rollout status & next steps), `docs/homelab-context.md` (architecture, invariants, live baseline; Gemini connector is `hlog mcp`), `docs/deployment.md` (env setup, deploy, polyrepo companion app convention, `.venv` bootstrap, and git/PR runbook), and `docs/coach-skill.md` (active Gemini Coach skill; keep updated in lockstep whenever `coach-mcp` tools or behavior change).
 
 # session footing (companion apps & workflow)

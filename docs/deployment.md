@@ -102,7 +102,7 @@ If adapting this repo (`https://github.com/KevOS98/home`, `git@github.com:KevOS9
 ```bash
 python3 -c '
 from pathlib import Path
-for name in ("llms.txt", "README.md"):
+for name in ("llms.txt", "README.md", "tools/build_pages.py"):
     p = Path(name)
     text = p.read_text()
     text = text.replace("KevOS98/home", "your-github-user/your-repo")
@@ -110,6 +110,8 @@ for name in ("llms.txt", "README.md"):
     p.write_text(text)
 '
 ```
+
+Also set **Settings → Pages → Build and deployment → Source** to **GitHub Actions** so `.github/workflows/pages.yml` builds and publishes your same-origin `llms.txt`, `llms-docs.txt`, `llms-full.txt`, HTML mirrors, and `raw/*.txt` mirrors on pushes to `main`.
 
 ## 5. Local Verification & Git Commit Runbook
 
@@ -127,7 +129,7 @@ python3 -m venv .venv
    ```bash
    git status -sb
    git diff --stat
-   find services shared -name '*.py' -exec python3 -m py_compile {} +
+   find services shared tools -name '*.py' -exec python3 -m py_compile {} +
    python3 -c "import yaml; yaml.safe_load(open('docker-compose.yml'))"
    # Full CI-parity checks (pytest also enforces llms.txt index & literal-URL parity)
    .venv/bin/pytest -q
