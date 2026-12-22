@@ -40,6 +40,9 @@ dump_file() {
   printf '# db-pi Live Context Snapshot\n\n'
   printf -- '- **Generated:** %s\n' "$(TZ="$SNAPSHOT_TZ" date "+%Y-%m-%d %H:%M %Z")"
   printf -- '- **Host:** %s (%s)\n' "$(hostname)" "$(uname -m)"
+  if [[ -f "$BASE_DIR/.auto-deploy-sha" ]]; then
+    printf -- '- **Deployed Commit:** %s\n' "$(head -n1 "$BASE_DIR/.auto-deploy-sha" | tr -d '[:space:]')"
+  fi
   printf -- '- **Scope:** Non-secret configs, service code, scripts, and SQLite schema only.\n'
 
   printf '\n## Running Containers (`docker compose ps`)\n\n````text\n'
@@ -85,8 +88,9 @@ for svc_dir in "$BASE_DIR"/services/*; do
   done
 done
 
-dump_file "scripts/backup.sh" "$BASE_DIR/scripts/backup.sh" "bash"
-dump_file "scripts/export-context.sh" "$BASE_DIR/scripts/export-context.sh" "bash"
+for sh_file in "$BASE_DIR"/scripts/*.sh; do
+  dump_file "scripts/$(basename "$sh_file")" "$sh_file" "bash"
+done
 
 rclone copyto "$TMP_FILE" "$REMOTE_DEST"
 echo "Exported $(wc -c < "$TMP_FILE") bytes -> $REMOTE_DEST"

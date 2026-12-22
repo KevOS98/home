@@ -35,10 +35,13 @@ Fetch only the specific raw URLs needed for your task. Private host telemetry, s
 - [services/vault-mcp/Dockerfile](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/Dockerfile): Python 3.12 container image definition for `vault-mcp`.
 - [services/vault-mcp/requirements.txt](https://raw.githubusercontent.com/KevOS98/home/main/services/vault-mcp/requirements.txt): Pinned Python dependencies for `vault-mcp`.
 
-## Operations Scripts (`db-pi`)
+## Operations Scripts & Systemd Units (`db-pi`)
 
+- [scripts/auto-deploy.sh](https://raw.githubusercontent.com/KevOS98/home/main/scripts/auto-deploy.sh): Pull-based auto-deploy script using read-only HTTPS `git ls-remote`, selective sync/rebuild, `/health`, context export, and `ntfy.sh` alerts.
 - [scripts/backup.sh](https://raw.githubusercontent.com/KevOS98/home/main/scripts/backup.sh): Nightly online SQLite + vault tar.gz backup to rclone with `ntfy.sh` and Healthchecks alerts.
 - [scripts/export-context.sh](https://raw.githubusercontent.com/KevOS98/home/main/scripts/export-context.sh): Exports non-secret live host topology, schema, and code snapshot via rclone.
+- [systemd/selfhost-auto-deploy.service.example](https://raw.githubusercontent.com/KevOS98/home/main/systemd/selfhost-auto-deploy.service.example): Example `systemd` oneshot service unit running `scripts/auto-deploy.sh` on `db-pi`.
+- [systemd/selfhost-auto-deploy.timer.example](https://raw.githubusercontent.com/KevOS98/home/main/systemd/selfhost-auto-deploy.timer.example): Example 5-minute `systemd` timer unit (`Persistent=false`) polling `KevOS98/home` `main`.
 
 ## Tests
 

@@ -25,11 +25,14 @@ This document captures the host topology, network/auth boundaries, invariants, a
 │   ├── coach-mcp/              # Dockerfile, requirements.txt, *.py
 │   └── vault-mcp/              # Dockerfile, requirements.txt, *.py
 ├── scripts/                    # Synced
+│   ├── auto-deploy.sh          # Pull-based auto-deploy (systemd timer, zero-write no-op)
 │   ├── backup.sh               # Nightly 03:00 off-box backup to BACKUP_RCLONE_REMOTE
-│   └── export-context.sh       # Exports non-secret live snapshot to EXPORT_RCLONE_DEST (run by deploy.sh or on demand; not on cron)
+│   └── export-context.sh       # Exports non-secret live snapshot to EXPORT_RCLONE_DEST (run after deploy or on demand)
+├── .auto-deploy-sha            # Written by auto-deploy.sh (last deployed commit SHA)
 ├── docker-compose.yml          # Synced
 └── .env                        # chmod 600 — NEVER synced, exported, or backed up to docs
 ```
+*(Read-only checkout for `scripts/auto-deploy.sh` lives separately at `/srv/selfhost-repo/`, outside `/srv/selfhost/`.)*
 
 ## 3. Networking, Routing, and Auth Planes
 
@@ -67,7 +70,8 @@ All app containers run as `${PUID}:${PGID}`, mount `tmpfs: [/tmp]`, and use `res
 - **Local Dev & Deploy:**
   - Coding agents run sandboxed against the local git checkout with no SSH keys, `.env`, or live DB access.
   - Put unit/concurrency tests in `tests/` and documentation in `docs/` (neither is synced to `db-pi`). Companion apps live in standalone repos on `gug` outside `home`. Test SQLite logic against temporary `/tmp/*.db` files via `.venv/bin/pytest`.
-  - Temporary workstation push deploy: a human runs `./deploy.sh --dry-run` then `./deploy.sh` from a workstation with SSH access to `db-pi.local` (not from `gug`, which has no SSH to `db-pi`). `deploy.sh` reads `PI_HOST` / `REMOTE_DIR` from env or gitignored `.deploy.env` (defaulting to `${USER}@db-pi.local` and `/srv/selfhost`), runs `py_compile` + `bash -n`, rsyncs only `docker-compose.yml`, `services/`, `shared/`, and `scripts/`, rebuilds and restarts `coach-mcp`/`vault-mcp`, verifies `/health`, and runs `${REMOTE_DIR}/scripts/export-context.sh` to refresh `${EXPORT_RCLONE_DEST}`. Slated for removal once `db-pi`'s pull timer is live.
+  - Pull-based auto-deploy (`scripts/auto-deploy.sh` + `systemd/selfhost-auto-deploy.{service,timer}.example`): polls public `KevOS98/home` `main` every 5 minutes via read-only HTTPS `git ls-remote` (zero microSD writes on no-op ticks, lock and failure state in `/tmp`), selectively validates/syncs/rebuilds changed paths (always restarting both `coach-mcp` and `vault-mcp` when `shared/` changes), verifies `/health`, writes `/srv/selfhost/.auto-deploy-sha`, runs `scripts/export-context.sh`, and sends `ntfy.sh` alerts on deploy or failure. See `docs/deployment.md` for 1-time bootstrap commands.
+  - Legacy workstation push deploy (temporary, slated for follow-up retirement once the pull timer is live): a human runs `./deploy.sh --dry-run` then `./deploy.sh` from a workstation with SSH access to `db-pi.local` (not from `gug`, which has no SSH to `db-pi`). `deploy.sh` reads `PI_HOST` / `REMOTE_DIR` from env or gitignored `.deploy.env` (defaulting to `${USER}@db-pi.local` and `/srv/selfhost`), runs `py_compile` + `bash -n`, rsyncs only `docker-compose.yml`, `services/`, `shared/`, and `scripts/`, rebuilds and restarts `coach-mcp`/`vault-mcp`, verifies `/health`, and runs `${REMOTE_DIR}/scripts/export-context.sh` to refresh `${EXPORT_RCLONE_DEST}`.
 
 ## 6. `coach-mcp` Database Contract (`coach.db`)
 

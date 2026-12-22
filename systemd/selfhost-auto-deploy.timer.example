@@ -1,0 +1,13 @@
+[Unit]
+Description=Poll KevOS98/home main every 5 minutes for db-pi auto-deploy
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+# Keep Persistent=false to avoid writing timer stamps to microSD on every tick
+Persistent=false
+Unit=selfhost-auto-deploy.service
+
+[Install]
+WantedBy=timers.target

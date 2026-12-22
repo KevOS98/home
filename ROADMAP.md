@@ -10,17 +10,15 @@ Quick resume point for the `home` homelab infrastructure repository (`db-pi` dat
 
 ## Next Steps (Resume Here)
 
-1. **Sync `db-pi` to latest `main`**
-   - Run `./deploy.sh --dry-run` then `./deploy.sh` from a workstation with SSH access to `db-pi.local` (or pull directly once the timer below is set up) to sync parameterized `docker-compose.yml`, `services/vault-mcp/Dockerfile`, and `scripts/` (rebuilds `vault-mcp` and refreshes the non-secret context snapshot).
+1. **Bootstrap the `db-pi` pull timer (also syncs the 4 files behind `main`)**
+   - `scripts/auto-deploy.sh` and `systemd/selfhost-auto-deploy.{service,timer}.example` are implemented for read-only HTTPS polling of `KevOS98/home` `main` (zero microSD writes on no-op ticks, selective sync/rebuild, mandatory `shared/` restart, `/health`, `export-context.sh`, `ntfy.sh` alerts).
+   - Once this PR is merged, run the 1-time bootstrap commands from `docs/deployment.md` on `db-pi.local` to clone `/srv/selfhost-repo`, run the initial deploy (brings `docker-compose.yml`, `services/vault-mcp/Dockerfile`, `scripts/backup.sh`, and `scripts/export-context.sh` current), and enable `selfhost-auto-deploy.timer`.
 
-2. **`db-pi` pull timer ("tick cron") — not yet implemented**
-   - Add a read-only deploy-key pull timer (`systemd` timer or cron) on `db-pi` that runs `git fetch` / `git pull --ff-only` on `main`.
-   - Diff against the last deployed SHA and rebuild/restart `coach-mcp` / `vault-mcp` only when `docker-compose.yml`, `services/`, `shared/`, or `scripts/` changed.
-   - Verify `GET /health` returns `ok` and send `ntfy.sh` alerts on deploy or failure while keeping `db-pi` boring and agent-free.
-   - Once verified live, retire `deploy.sh` and `.deploy.env`.
+2. **Retire `deploy.sh` and `.deploy.env` (follow-up PR)**
+   - Once `selfhost-auto-deploy.timer` is verified live on `db-pi`, remove `deploy.sh` and `.deploy.env` references (plus a human commit updating `.github/workflows/ci.yml` from `bash -n deploy.sh scripts/*.sh` to `bash -n scripts/*.sh`, keeping job ID `scripts-and-apps` intact).
 
-3. **`coach-dash` private GitHub remote & optional pull timer (managed in `~/dev/coach-dash/`)**
-   - Create the private `KevOS98/coach-dash` GitHub repo and push `~/dev/coach-dash/`, then optionally add a pull timer on `gug` invoking `~/dev/coach-dash/deploy.sh`.
+3. **`coach-dash` optional pull timer (managed in `~/dev/coach-dash/`)**
+   - `auto-deploy.sh` and `systemd --user` timer examples live in `~/dev/coach-dash/` (`Pi-9877/coach-dash`); enable them on `gug` if automatic pulls on clean `main` are desired.
 
 4. **Future expansions & hygiene**
    - Migrate `db-pi` storage from microSDXC to SSD when ready (removes the ~1.9 GiB `/tmp` RAM-staging ceiling for nightly backups).
